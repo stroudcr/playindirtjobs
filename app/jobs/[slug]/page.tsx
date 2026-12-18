@@ -149,6 +149,8 @@ function ApplicationCard({
   compact?: boolean;
   className?: string;
 }) {
+  const [number, extension] = phone?.split(" ext. ") ?? [];
+  const dial = number?.replace(/[^+0-9]/g, "") + (extension ? ";ext=" + extension.replace(/\D/g, "") : "");
   return (
     <div className={`card ${compact ? "p-4" : "p-6"} ${className}`}>
       <h3 className={`${compact ? "text-lg mb-3" : "text-xl mb-4"} font-display text-forest`}>
@@ -166,13 +168,13 @@ function ApplicationCard({
             }}
             className={`btn btn-primary bg-gradient-to-r from-primary to-primary-dark w-full justify-center ${compact ? "mb-2 py-3" : "mb-3"}`}
           >
-            {isJobOrder ? "View full job order" : applicationType === "url" ? "Apply Now" : "Email Application"}
+            {isJobOrder ? "View employer’s listing" : applicationType === "url" ? "Apply Now" : "Email Application"}
             <ExternalLink className="w-4 h-4" />
           </TrackedLink>
           {applicationType === "url" && (email || phone) ? (
             <div className="text-sm text-forest-light space-y-2">
               {email && <a className="block text-primary underline [overflow-wrap:anywhere]" href={`mailto:${email}`}>Email {email}</a>}
-              {phone && <a className="block text-primary underline" href={`tel:${phone.replace(/[^+0-9]/g, "")}`}>Call {phone}</a>}
+              {phone && <a className="block text-primary underline" href={`tel:${dial}`}>Call {phone}</a>}
             </div>
           ) : (
             <p className="text-xs text-forest-light text-center">
