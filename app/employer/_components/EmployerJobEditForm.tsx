@@ -180,9 +180,9 @@ export function EmployerJobEditForm({ job }: { job: EditableEmployerJob }) {
         <h2 className="font-display text-2xl text-forest">Job details</h2>
         <Field label="Description" required><textarea required minLength={100} maxLength={5_000} rows={12} value={form.description} onChange={(event) => setField("description", event.target.value)} className="input h-auto resize-y" /></Field>
         <div className="grid gap-5 sm:grid-cols-3">
-          <Field label="Minimum compensation"><input type="number" min="0" step="1" value={form.salaryMin} onChange={(event) => setField("salaryMin", event.target.value)} className="input" /></Field>
-          <Field label="Maximum compensation"><input type="number" min="0" step="1" value={form.salaryMax} onChange={(event) => setField("salaryMax", event.target.value)} className="input" /></Field>
-          <Field label="Compensation period"><select value={form.salaryType || "annual"} onChange={(event) => setField("salaryType", event.target.value)} className="input"><option value="annual">Annual</option><option value="hourly">Hourly</option></select></Field>
+          <Field label="Minimum compensation"><input type="number" min="0" step="0.01" value={form.salaryMin} onChange={(event) => setField("salaryMin", event.target.value)} className="input" /></Field>
+          <Field label="Maximum compensation"><input type="number" min="0" step="0.01" value={form.salaryMax} onChange={(event) => setField("salaryMax", event.target.value)} className="input" /></Field>
+          <Field label="Compensation period"><select value={form.salaryType || "annual"} onChange={(event) => setField("salaryType", event.target.value)} className="input"><option value="annual">Annual</option><option value="hourly">Hourly</option><option value="monthly">Monthly</option></select></Field>
         </div>
         <CheckboxGroup legend="Benefits" values={form.benefits} items={BENEFITS} onToggle={(value) => toggle("benefits", value)} />
         <CheckboxGroup legend="Search tags" values={form.tags} items={TAGS} onToggle={(value) => toggle("tags", value)} />

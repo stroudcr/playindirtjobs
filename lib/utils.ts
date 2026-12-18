@@ -5,19 +5,26 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export function isDollarAmount(value: number): boolean {
+  return Number.isFinite(value) && value >= 0 && value <= Number.MAX_SAFE_INTEGER / 100 &&
+    Number(value.toFixed(2)) === value;
+}
+
 export function formatSalary(
   min?: number | null,
   max?: number | null,
   type: string | null = "annual"
 ): string {
-  if (!min && !max) return "Competitive";
+  const suffix = type === "hourly" ? "/hr" : type === "monthly" ? "/mo" : "";
+  const amount = (value: number) => "$" + value.toLocaleString("en-US", {
+    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+    maximumFractionDigits: 2,
+  }) + suffix;
 
-  const suffix = type === "hourly" ? "/hr" : "";
-
-  if (min && max) return `$${min.toLocaleString()}${suffix} - $${max.toLocaleString()}${suffix}`;
-  if (min) return `From $${min.toLocaleString()}${suffix}`;
-  if (max) return `Up to $${max.toLocaleString()}${suffix}`;
-  return "Competitive";
+  if (min && max) return min === max ? amount(min) : amount(min) + " - " + amount(max);
+  if (min) return "From " + amount(min);
+  if (max) return "Up to " + amount(max);
+  return "Pay not disclosed";
 }
 
 export function formatDate(date: string): string {

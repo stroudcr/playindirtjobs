@@ -6,6 +6,7 @@ import { request as httpsRequest } from "node:https";
 import { isIP } from "node:net";
 import ipaddr from "ipaddr.js";
 
+import { isDollarAmount } from "@/lib/utils";
 import { getStateCode, US_STATES } from "@/lib/constants";
 
 const MAX_RESPONSE_BYTES = 1_000_000;
@@ -23,7 +24,7 @@ export interface ImportedJobFields {
   remote?: boolean;
   salaryMin?: number;
   salaryMax?: number;
-  salaryType?: "annual" | "hourly";
+  salaryType?: "annual" | "hourly" | "monthly";
   jobType?: string[];
   companyWebsite?: string;
 }
@@ -294,10 +295,10 @@ function normalizedState(value: unknown) {
   return US_STATES.some((candidate) => candidate.code === code) ? code : undefined;
 }
 
-function finiteInteger(value: unknown) {
+function salaryAmount(value: unknown) {
   if (value === null || value === "" || typeof value === "boolean") return undefined;
   const number = Number(value);
-  return Number.isSafeInteger(number) && number >= 0 ? number : undefined;
+  return isDollarAmount(number) ? number : undefined;
 }
 
 function supportedWebsite(value: unknown) {
@@ -339,13 +340,13 @@ function fieldsFromPosting(posting: Record<string, unknown>) {
     volunteer: "temporary",
   };
   const unit = String(baseSalary?.unitText ?? salaryValue?.unitText ?? "").toUpperCase();
-  const exactSalary = finiteInteger(
+  const exactSalary = salaryAmount(
     typeof baseSalary?.value === "number" || typeof baseSalary?.value === "string"
       ? baseSalary.value
       : salaryValue?.value
   );
-  const salaryMin = finiteInteger(salaryValue?.minValue) ?? exactSalary;
-  const salaryMax = finiteInteger(salaryValue?.maxValue) ?? exactSalary;
+  const salaryMin = salaryAmount(salaryValue?.minValue) ?? exactSalary;
+  const salaryMax = salaryAmount(salaryValue?.maxValue) ?? exactSalary;
   const normalizedJobTypes = employmentTypes
     .map((type) => jobTypeMap[String(type).toLowerCase().trim().replace(/[\s-]+/g, "_")])
     .filter((type): type is string => Boolean(type));
@@ -354,6 +355,7 @@ function fieldsFromPosting(posting: Record<string, unknown>) {
     : undefined;
   const salaryType = unit.includes("HOUR")
     ? "hourly" as const
+    : unit.includes("MONTH") ? "monthly" as const
     : unit.includes("YEAR")
       ? "annual" as const
       : undefined;

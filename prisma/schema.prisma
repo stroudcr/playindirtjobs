@@ -25,9 +25,15 @@ model Job {
   location   String // Auto-generated display string (kept for backward compatibility)
 
   // Salary
-  salaryMin  Int?
-  salaryMax  Int?
-  salaryType String? @default("annual") // "annual" or "hourly"
+  salaryMin  Float?
+  salaryMax  Float?
+  salaryType String? @default("annual") // annual, monthly or hourly
+
+  companyDescription String?
+  schedule           String?
+  payDetails         String?
+  benefitDetails     String?
+  applyPhone         String?
 
   // Job details
   jobType    String[] // ["full-time", "part-time", "seasonal", etc.]

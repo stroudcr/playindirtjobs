@@ -434,9 +434,9 @@ export default function ManageJobPage() {
                   Min Salary
                 </label>
                 <input
-                  type="number"
+                  type="number" step="0.01"
                   value={formData.salaryMin || ""}
-                  onChange={(e) => handleInputChange("salaryMin", e.target.value ? parseInt(e.target.value) : undefined)}
+                  onChange={(e) => handleInputChange("salaryMin", e.target.value ? Number(e.target.value) : undefined)}
                   className="input w-full"
                   placeholder="30000"
                 />
@@ -446,9 +446,9 @@ export default function ManageJobPage() {
                   Max Salary
                 </label>
                 <input
-                  type="number"
+                  type="number" step="0.01"
                   value={formData.salaryMax || ""}
-                  onChange={(e) => handleInputChange("salaryMax", e.target.value ? parseInt(e.target.value) : undefined)}
+                  onChange={(e) => handleInputChange("salaryMax", e.target.value ? Number(e.target.value) : undefined)}
                   className="input w-full"
                   placeholder="50000"
                 />
@@ -463,7 +463,7 @@ export default function ManageJobPage() {
                   className="input w-full"
                 >
                   <option value="annual">Annual</option>
-                  <option value="hourly">Hourly</option>
+                  <option value="hourly">Hourly</option><option value="monthly">Monthly</option>
                 </select>
               </div>
             </div>

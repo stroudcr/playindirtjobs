@@ -44,6 +44,11 @@ const getCachedJob = unstable_cache(async (slug: string) => {
       title: true,
       company: true,
       description: true,
+      companyDescription: true,
+      schedule: true,
+      payDetails: true,
+      benefitDetails: true,
+      applyPhone: true,
       city: true,
       state: true,
       postalCode: true,
@@ -107,13 +112,39 @@ const getRelatedJobs = unstable_cache(async (
   tags: ["public-jobs"],
 });
 
+function CompanyCard({ job }: {
+  job: { company: string; companyWebsite: string | null; companyDescription: string | null };
+}) {
+  if (!job.companyDescription && !job.companyWebsite) return null;
+  return (
+    <section className="card p-4 lg:p-6 space-y-3">
+      <h3 className="text-lg lg:text-xl font-display text-forest">About {job.company}</h3>
+      {job.companyDescription && (
+        <p className="text-sm lg:text-base text-forest-light leading-relaxed">{job.companyDescription}</p>
+      )}
+      {job.companyWebsite && (
+        <a href={job.companyWebsite} target="_blank" rel="noopener noreferrer"
+          className="text-primary hover:underline flex items-center gap-1 text-sm lg:text-base">
+          Visit website <ExternalLink className="w-3 h-3" />
+        </a>
+      )}
+    </section>
+  );
+}
+
 function ApplicationCard({
   slug,
   applicationType,
+  email,
+  phone,
+  isJobOrder,
   compact = false,
   className = "",
 }: {
   slug: string;
+  email: string | null;
+  phone: string | null;
+  isJobOrder: boolean;
   applicationType: "url" | "email" | null;
   compact?: boolean;
   className?: string;
@@ -135,14 +166,19 @@ function ApplicationCard({
             }}
             className={`btn btn-primary bg-gradient-to-r from-primary to-primary-dark w-full justify-center ${compact ? "mb-2 py-3" : "mb-3"}`}
           >
-            {applicationType === "url" ? "Apply Now" : "Email Application"}
+            {isJobOrder ? "View full job order" : applicationType === "url" ? "Apply Now" : "Email Application"}
             <ExternalLink className="w-4 h-4" />
           </TrackedLink>
-          <p className="text-xs text-forest-light text-center">
-            {applicationType === "url"
-              ? "You’ll be redirected to the company’s application page."
-              : "This will open your email application."}
-          </p>
+          {applicationType === "url" && (email || phone) ? (
+            <div className="text-sm text-forest-light space-y-2">
+              {email && <a className="block text-primary underline [overflow-wrap:anywhere]" href={`mailto:${email}`}>Email {email}</a>}
+              {phone && <a className="block text-primary underline" href={`tel:${phone.replace(/[^+0-9]/g, "")}`}>Call {phone}</a>}
+            </div>
+          ) : (
+            <p className="text-xs text-forest-light text-center">
+              {applicationType === "url" ? "Opens the employer’s application page." : "Opens your email app."}
+            </p>
+          )}
         </>
       ) : (
         <p className="rounded-lg bg-earth-cream px-4 py-3 text-sm text-forest-light">
@@ -267,8 +303,8 @@ export async function generateMetadata({ params }: JobPageProps): Promise<Metada
       };
     }
 
-    const salaryRange = job.salaryMin && job.salaryMax
-      ? `$${job.salaryMin.toLocaleString()}-$${job.salaryMax.toLocaleString()}`
+    const salaryRange = job.salaryMin || job.salaryMax
+      ? formatSalary(job.salaryMin, job.salaryMax, job.salaryType)
       : "";
     const metaTitle = truncateMetaText(
       `${job.title} at ${job.company} | ${job.location}`,
@@ -391,12 +427,14 @@ export default async function JobPage({ params }: JobPageProps) {
       "name": job.company,
       "value": job.id
     },
+    ...(job.schedule && { workHours: job.schedule }),
     "datePosted": job.createdAt,
     "validThrough": job.expiresAt,
     "employmentType": job.jobType.map(mapEmploymentType),
     "hiringOrganization": {
       "@type": "Organization",
       "name": job.company,
+      ...(job.companyDescription && { description: job.companyDescription }),
       ...(job.companyWebsite && { "sameAs": job.companyWebsite }),
       ...(job.companyLogo && { "logo": job.companyLogo }),
     },
@@ -416,9 +454,11 @@ export default async function JobPage({ params }: JobPageProps) {
         "currency": "USD",
         "value": {
           "@type": "QuantitativeValue",
-          ...(job.salaryMin && { "minValue": job.salaryMin }),
-          ...(job.salaryMax && { "maxValue": job.salaryMax }),
-          "unitText": job.salaryType === "hourly" ? "HOUR" : "YEAR"
+          ...(job.salaryMin === job.salaryMax ? { value: job.salaryMin } : {
+            ...(job.salaryMin && { minValue: job.salaryMin }),
+            ...(job.salaryMax && { maxValue: job.salaryMax }),
+          }),
+          "unitText": job.salaryType === "hourly" ? "HOUR" : job.salaryType === "monthly" ? "MONTH" : "YEAR"
         }
       }
     } : {}),
@@ -438,7 +478,7 @@ export default async function JobPage({ params }: JobPageProps) {
       {googleJobPostingEligible ? (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jobPostingSchema) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jobPostingSchema).replace(/</g, "\\u003c") }}
         />
       ) : null}
     <main className="min-h-screen bg-earth-cream">
@@ -458,6 +498,9 @@ export default async function JobPage({ params }: JobPageProps) {
             <ApplicationCard
               slug={job.slug}
               applicationType={applicationDestination?.type ?? null}
+              email={job.applyEmail}
+              phone={job.applyPhone}
+              isJobOrder={applicationDestination?.url.hostname === "seasonaljobs.dol.gov"}
               compact
               className="sticky top-20 z-10"
             />
@@ -498,7 +541,7 @@ export default async function JobPage({ params }: JobPageProps) {
 
                 <div className="flex items-center gap-2 text-sm sm:text-base text-forest-light">
                   <DollarSign className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
-                  <span className="font-semibold text-primary truncate">
+                  <span className="font-semibold text-primary">
                     {formatSalary(job.salaryMin ?? undefined, job.salaryMax ?? undefined, job.salaryType ?? "annual")}
                   </span>
                 </div>
@@ -522,6 +565,23 @@ export default async function JobPage({ params }: JobPageProps) {
                 {job.description}
               </div>
             </div>
+
+            {(job.schedule || job.payDetails) && (
+              <section className="card p-4 sm:p-6 space-y-4 text-sm sm:text-base text-forest-light">
+                {job.schedule && (
+                  <div>
+                    <h2 className="text-lg sm:text-xl font-display text-forest mb-2">Schedule</h2>
+                    <p>{job.schedule}</p>
+                  </div>
+                )}
+                {job.payDetails && (
+                  <div>
+                    <h2 className="text-lg sm:text-xl font-display text-forest mb-2">Pay details</h2>
+                    <p>{job.payDetails}</p>
+                  </div>
+                )}
+              </section>
+            )}
 
             {/* Tags */}
             <div className="card p-4 sm:p-6">
@@ -569,10 +629,13 @@ export default async function JobPage({ params }: JobPageProps) {
               <ApplicationCard
                 slug={job.slug}
                 applicationType={applicationDestination?.type ?? null}
+                email={job.applyEmail}
+                phone={job.applyPhone}
+                isJobOrder={applicationDestination?.url.hostname === "seasonaljobs.dol.gov"}
               />
 
               {/* Benefits */}
-              {job.benefits.length > 0 && (
+              {(job.benefits.length > 0 || job.benefitDetails) && (
                 <div className="card p-6">
                   <h3 className="text-xl font-display text-forest mb-4">Benefits</h3>
                   <ul className="space-y-3">
@@ -586,24 +649,11 @@ export default async function JobPage({ params }: JobPageProps) {
                       ) : null;
                     })}
                   </ul>
+                  {job.benefitDetails && <p className="text-sm mt-3 text-forest-light">{job.benefitDetails}</p>}
                 </div>
               )}
 
-              {/* Company info */}
-              <div className="card p-6">
-                <h3 className="text-xl font-display text-forest mb-4">About {job.company}</h3>
-                {job.companyWebsite && (
-                  <a
-                    href={job.companyWebsite}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary hover:underline flex items-center gap-1 mb-3"
-                  >
-                    Visit website
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                )}
-              </div>
+              <CompanyCard job={job} />
 
               <EmployerActionCards
                 slug={job.slug}
@@ -624,7 +674,7 @@ export default async function JobPage({ params }: JobPageProps) {
           {/* Benefits & Company Info - Mobile Only */}
           <div className="lg:hidden lg:col-span-2 space-y-4">
             {/* Benefits */}
-            {job.benefits.length > 0 && (
+            {(job.benefits.length > 0 || job.benefitDetails) && (
               <div className="card p-4">
                 <h3 className="text-lg font-display text-forest mb-3">Benefits</h3>
                 <ul className="space-y-2">
@@ -638,24 +688,11 @@ export default async function JobPage({ params }: JobPageProps) {
                     ) : null;
                   })}
                 </ul>
+                {job.benefitDetails && <p className="text-sm mt-3 text-forest-light">{job.benefitDetails}</p>}
               </div>
             )}
 
-            {/* Company info */}
-            <div className="card p-4">
-              <h3 className="text-lg font-display text-forest mb-3">About {job.company}</h3>
-              {job.companyWebsite && (
-                <a
-                  href={job.companyWebsite}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline flex items-center gap-1 mb-2 text-sm py-2"
-                >
-                  Visit website
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              )}
-            </div>
+            <CompanyCard job={job} />
 
             <EmployerActionCards
               slug={job.slug}

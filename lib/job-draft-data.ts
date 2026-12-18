@@ -8,7 +8,7 @@ export interface WizardData {
   description: string;
   salaryMin: string;
   salaryMax: string;
-  salaryType: "annual" | "hourly";
+  salaryType: "annual" | "hourly" | "monthly";
   jobType: string[];
   farmType: string[];
   categories: string[];

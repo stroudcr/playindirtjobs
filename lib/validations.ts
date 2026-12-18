@@ -1,3 +1,4 @@
+import { isDollarAmount } from "@/lib/utils";
 import { z } from "zod";
 
 import { FARM_TYPES, JOB_CATEGORIES, JOB_TYPES, US_STATES } from "@/lib/constants";
@@ -29,9 +30,9 @@ const sharedJobFields = {
   postalCode: z.string().trim().max(10).optional().nullable(),
   remote: z.boolean().optional().default(false),
   description: z.string().trim().min(100, "Description must be at least 100 characters").max(5_000),
-  salaryMin: z.number().int().min(0).optional().nullable(),
-  salaryMax: z.number().int().min(0).optional().nullable(),
-  salaryType: z.enum(["annual", "hourly"]).optional().default("annual"),
+  salaryMin: z.number().refine(isDollarAmount, "Use dollars with up to two decimal places").optional().nullable(),
+  salaryMax: z.number().refine(isDollarAmount, "Use dollars with up to two decimal places").optional().nullable(),
+  salaryType: z.enum(["annual", "hourly", "monthly"]).optional().default("annual"),
   jobType: z.array(z.string().refine((value) => jobTypeIds.has(value), "Invalid job type")).min(1, "Select at least one job type"),
   farmType: z.array(z.string().refine((value) => farmTypeIds.has(value), "Invalid farm type")).min(1, "Select at least one farm type"),
   categories: z.array(z.string().refine((value) => categoryIds.has(value), "Invalid category")).min(1, "Select at least one category").max(3, "Maximum 3 categories"),
@@ -85,9 +86,9 @@ export const draftJobDataSchema = z
     postalCode: z.string().max(10).optional(),
     remote: z.boolean().optional(),
     description: z.string().max(5_000).optional(),
-    salaryMin: z.union([z.number().int().min(0), z.string().max(12), z.null()]).optional(),
-    salaryMax: z.union([z.number().int().min(0), z.string().max(12), z.null()]).optional(),
-    salaryType: z.enum(["annual", "hourly"]).optional(),
+    salaryMin: z.union([z.number().refine(isDollarAmount, "Use dollars with up to two decimal places"), z.string().max(12), z.null()]).optional(),
+    salaryMax: z.union([z.number().refine(isDollarAmount, "Use dollars with up to two decimal places"), z.string().max(12), z.null()]).optional(),
+    salaryType: z.enum(["annual", "hourly", "monthly"]).optional(),
     jobType: z.array(z.string()).max(JOB_TYPES.length).optional(),
     farmType: z.array(z.string()).max(FARM_TYPES.length).optional(),
     categories: z.array(z.string()).max(3).optional(),

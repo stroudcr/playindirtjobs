@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { isDollarAmount } from "@/lib/utils";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -322,10 +323,10 @@ export function PostJobWizard() {
       const minimum = data.salaryMin ? Number(data.salaryMin) : undefined;
       const maximum = data.salaryMax ? Number(data.salaryMax) : undefined;
       if (
-        (minimum != null && (!Number.isSafeInteger(minimum) || minimum < 0)) ||
-        (maximum != null && (!Number.isSafeInteger(maximum) || maximum < 0))
+        (minimum != null && !isDollarAmount(minimum)) ||
+        (maximum != null && !isDollarAmount(maximum))
       ) {
-        return "Enter compensation as whole, positive dollar amounts.";
+        return "Enter compensation in dollars with up to two decimal places.";
       }
       if (minimum != null && maximum != null && minimum > maximum) return "Minimum compensation cannot exceed the maximum.";
     }
@@ -713,7 +714,7 @@ export function PostJobWizard() {
               <fieldset>
                 <legend className="mb-3 text-sm font-semibold text-forest">Compensation period</legend>
                 <div className="flex gap-5">
-                  {(["hourly", "annual"] as const).map((type) => (
+                  {(["hourly", "monthly", "annual"] as const).map((type) => (
                     <label key={type} className="flex items-center gap-2">
                       <input type="radio" name="salary-type" checked={data.salaryType === type} onChange={() => setField("salaryType", type)} className="h-4 w-4 accent-primary" />
                       <span className="capitalize">{type}</span>
@@ -723,10 +724,10 @@ export function PostJobWizard() {
               </fieldset>
               <div className="grid gap-5 sm:grid-cols-2">
                 <Field label="Minimum compensation">
-                  <input type="number" min="0" step="1" value={data.salaryMin} onChange={(event) => setField("salaryMin", event.target.value)} className="input" />
+                  <input type="number" min="0" step="0.01" value={data.salaryMin} onChange={(event) => setField("salaryMin", event.target.value)} className="input" />
                 </Field>
                 <Field label="Maximum compensation">
-                  <input type="number" min="0" step="1" value={data.salaryMax} onChange={(event) => setField("salaryMax", event.target.value)} className="input" />
+                  <input type="number" min="0" step="0.01" value={data.salaryMax} onChange={(event) => setField("salaryMax", event.target.value)} className="input" />
                 </Field>
               </div>
             </div>

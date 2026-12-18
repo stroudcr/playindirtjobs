@@ -31,6 +31,15 @@ export const JOB_TYPES = [
 
 // Farm types
 export const FARM_TYPES = [
+  { id: "field-crops", label: "Field Crops", emoji: "🌾" },
+  { id: "produce", label: "Fruit & Vegetables", emoji: "🥕" },
+  { id: "orchard", label: "Orchard", emoji: "🍎" },
+  { id: "nursery", label: "Nursery & Greenhouse", emoji: "🪴" },
+  { id: "vineyard", label: "Vineyard", emoji: "🍇" },
+  { id: "apiary", label: "Apiary", emoji: "🐝" },
+  { id: "livestock", label: "Livestock", emoji: "🐄" },
+  { id: "equine", label: "Horse Farm", emoji: "🐴" },
+  { id: "dairy", label: "Dairy", emoji: "🥛" },
   { id: "agritourism", label: "Agritourism", emoji: "🏞️" },
   { id: "organic", label: "Organic", emoji: "🌿" },
   { id: "conventional", label: "Conventional", emoji: "🌾" },

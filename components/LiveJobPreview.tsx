@@ -18,7 +18,7 @@ import {
   JOB_TYPES,
   TAGS,
 } from "@/lib/constants";
-import { formatSalary } from "@/lib/utils";
+import { formatSalary, isDollarAmount } from "@/lib/utils";
 
 interface LiveJobPreviewProps {
   data: {
@@ -31,7 +31,7 @@ interface LiveJobPreviewProps {
     description: string;
     salaryMin: string;
     salaryMax: string;
-    salaryType: "annual" | "hourly";
+    salaryType: "annual" | "hourly" | "monthly";
     jobType: string[];
     farmType: string[];
     categories: string[];
@@ -63,9 +63,9 @@ function getAvatarColor(company: string) {
 }
 
 function salaryAmount(value: string) {
-  if (!/^\d+$/.test(value)) return undefined;
+  if (!value.trim()) return undefined;
   const amount = Number(value);
-  return Number.isSafeInteger(amount) ? amount : undefined;
+  return isDollarAmount(amount) ? amount : undefined;
 }
 
 function labelFor(items: ReadonlyArray<{ id: string; label: string }>, id: string) {
